@@ -85,6 +85,11 @@
     font-weight: 900; font-size: 28px; letter-spacing: -2px;
   }
   .card .lead { font-size: 20px; }
+  .card p.visa-free { color: #1c9b45; }
+  @media (min-width: 601px) {
+    .card p.visa-line { white-space: nowrap; font-size: 15px; }
+    .card p.visa-line a { font-size: 15px; word-break: normal; }
+  }
   .card p, .card h2, td { overflow-wrap: anywhere; }
   @media (max-width: 480px) {
     body { padding: 14px 10px 36px; }
@@ -174,8 +179,8 @@
         <div class="badge">🛂</div>
         <div class="body">
           <h2>Visa</h2>
-          <p class="lead"><strong>Visa-free countries: Canada, Australia and UK</strong><br>No visa required for these countries.</p>
-          <p style="margin-top:10px;">Visa required for other countries. Apply at: <a href="https://consular.mfa.gov.cn/VISA/" target="_blank" rel="noopener">https://consular.mfa.gov.cn/VISA/</a></p>
+          <p class="lead visa-free"><strong>Visa-free countries: Canada, Australia and UK</strong><br>No visa required for these countries.</p>
+          <p class="visa-line" style="margin-top:10px;">Visa required for other countries. Apply at: <a href="https://consular.mfa.gov.cn/VISA/" target="_blank" rel="noopener">https://consular.mfa.gov.cn/VISA/</a></p>
           <p class="lead" style="margin-top:6px;">Regular processing time:</p>
           <table>
             <tr><td>USA</td><td>4 working days</td></tr>
