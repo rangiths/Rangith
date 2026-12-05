@@ -136,7 +136,8 @@ code { font-family: ui-monospace, Menlo, monospace; font-size: 0.85em; backgroun
 <script>
 (function () {
   var KEY = "flyer-checker-v2";
-  var DEFAULT_TEMPLATE = "can you check {products} in the following flyers: {stores} and give me where it is ,the product name and sale price and give me a short list of: Store Name, Product, and cheapest price";
+  var OLD_TEMPLATE = "can you check {products} in the following flyers: {stores} and give me the product name, sale price and where it is and give me a short list of Where, Product, and cheapest price";
+  var DEFAULT_TEMPLATE = "can you check {products} in the following flyers: {stores} and give me the results in this order: where it is, product name and sale price. Then give me a short list of Where, Product, and cheapest price";
   var state = {
     products: ["Avocados", "Blackberry", "Blueberry", "Broccoli", "Cauliflower", "Dates", "Eggs", "Five Roses Flour", "Garlic", "Gay Lea Butter", "Ginger", "Ground Chicken", "Onion", "Pineapple", "Pomegranate", "Raspberry", "Strawberry"].map(function (n) { return { name: n, checked: false }; }),
     stores: ["Canadian Tire", "Costco", "Food Basics", "Fresco", "Loblaws", "Metro", "No Frills", "Sobeys", "Walmart", "Wholesale Club"].map(function (n) { return { name: n, checked: false }; }),
@@ -146,6 +147,7 @@ code { font-family: ui-monospace, Menlo, monospace; font-size: 0.85em; backgroun
   try {
     var saved = JSON.parse(localStorage.getItem(KEY));
     if (saved && Array.isArray(saved.products) && Array.isArray(saved.stores) && typeof saved.template === "string") state = saved;
+    if (state.template === OLD_TEMPLATE) state.template = DEFAULT_TEMPLATE;
   } catch (e) {}
 
   function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
