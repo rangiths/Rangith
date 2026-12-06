@@ -49,6 +49,26 @@
   .item h3 .ok { color: #1c9b45; font-size: 22px; }
   .item p { color: #333; font-size: 21px; font-weight: 400; }
   .item p .note { color: #d35400; font-weight: 700; }
+  .item > div:nth-child(2) { flex: 1; min-width: 0; }
+  .count {
+    flex: 0 0 auto; margin-left: auto; min-width: 84px; text-align: center;
+    padding: 8px 12px 7px; border-radius: 18px; color: #fff;
+    background: linear-gradient(145deg, var(--c1), var(--c2));
+    box-shadow: 0 4px 12px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.35);
+    animation: glow 2.6s ease-in-out infinite;
+  }
+  .count .num { display: block; font-size: 34px; font-weight: 800; line-height: 1; letter-spacing: -1px; text-shadow: 0 2px 4px rgba(0,0,0,.25); }
+  .count .lbl { display: block; margin-top: 3px; font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; opacity: .92; }
+  .c-pay    { --c1: #7b4dff; --c2: #3a6df0; --glow: 123,77,255; }
+  .c-arrive { --c1: #14b8a6; --c2: #0e7fb8; --glow: 20,184,166; }
+  .c-tour   { --c1: #ff8a3d; --c2: #e4380f; --glow: 255,120,40; }
+  .count.soon { --c1: #ff5a5a; --c2: #c40d3c; --glow: 230,40,60; }
+  .count.done { background: linear-gradient(145deg, #8a9099, #5f656d); animation: none; }
+  @keyframes glow {
+    0%, 100% { box-shadow: 0 4px 12px rgba(0,0,0,.22), 0 0 0 0 rgba(var(--glow), .45), inset 0 1px 0 rgba(255,255,255,.35); }
+    50%      { box-shadow: 0 4px 12px rgba(0,0,0,.22), 0 0 0 9px rgba(var(--glow), 0), inset 0 1px 0 rgba(255,255,255,.35); }
+  }
+  @media (prefers-reduced-motion: reduce) { .count { animation: none; } }
   .item p.flash { color: #e00000; font-weight: 700; animation: flash 1s steps(1, end) infinite; }
   @keyframes flash { 0%, 100% { opacity: 1; } 50% { opacity: 0.15; } }
   @media (prefers-reduced-motion: reduce) { .item p.flash { animation: none; } }
@@ -106,6 +126,8 @@
     td { font-size: 15px; padding: 6px 8px; }
     .ccc { font-size: 20px; padding: 4px 12px; border-width: 2px; }
     .item { gap: 12px; }
+    .count { min-width: 64px; padding: 6px 8px 5px; border-radius: 14px; }
+    .count .num { font-size: 26px; } .count .lbl { font-size: 9px; letter-spacing: 1px; }
     .icon { flex: 0 0 44px; height: 44px; font-size: 20px; }
     .item h3 { font-size: 19px; } .item h3 .ok { font-size: 17px; }
     .item p { font-size: 17px; }
@@ -144,13 +166,16 @@
         <div><h3>China Arrival Airport</h3><p>- Beijing, PEK preferred</p></div></div>
 
       <div class="item"><div class="icon c-blue">💳</div>
-        <div><h3>Final Payment</h3><p>- on or before Mar 1, 2027</p></div></div>
+        <div><h3>Final Payment</h3><p>- on or before Mar 1, 2027</p></div>
+        <div class="count c-pay" data-date="2027-03-01"></div></div>
 
       <div class="item"><div class="icon c-teal">📅</div>
-        <div><h3>China Arrival Date</h3><p>- Apr 16, 2027 <small>(Hotel Included)</small></p></div></div>
+        <div><h3>China Arrival Date</h3><p>- Apr 16, 2027 <small>(Hotel Included)</small></p></div>
+        <div class="count c-arrive" data-date="2027-04-16"></div></div>
 
       <div class="item"><div class="icon c-green">✨</div>
-        <div><h3>First Day of Tour</h3><p>- Apr 17, 2027</p></div></div>
+        <div><h3>First Day of Tour</h3><p>- Apr 17, 2027</p></div>
+        <div class="count c-tour" data-date="2027-04-17"></div></div>
 
       <div class="item"><div class="icon c-blue">🏁</div>
         <div><h3>Last Day of Tour</h3><p>- Apr 28, 2027 <small>(Hotel Included)</small></p></div></div>
@@ -239,5 +264,26 @@
   <div class="home-row bottom"><a href="https://rangiths.github.io/Rangith/JCC_1980_Batch.html">&larr; Home</a></div>
 
 </div>
+<script>
+(function () {
+  function update() {
+    var now = new Date();
+    var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    document.querySelectorAll('.count[data-date]').forEach(function (el) {
+      var p = el.getAttribute('data-date').split('-');
+      var target = new Date(+p[0], +p[1] - 1, +p[2]);
+      var days = Math.round((target - today) / 86400000);
+      el.classList.remove('soon', 'done');
+      if (days > 1)       { el.innerHTML = '<span class="num">' + days + '</span><span class="lbl">days left</span>'; }
+      else if (days === 1) { el.innerHTML = '<span class="num">1</span><span class="lbl">day left</span>'; }
+      else if (days === 0) { el.innerHTML = '<span class="num">Today</span><span class="lbl">is the day!</span>'; }
+      else                { el.innerHTML = '<span class="num">&#10003;</span><span class="lbl">passed</span>'; el.classList.add('done'); }
+      if (days >= 0 && days <= 30) el.classList.add('soon');
+    });
+  }
+  update();
+  setInterval(update, 3600000);
+})();
+</script>
 </body>
 </html>
