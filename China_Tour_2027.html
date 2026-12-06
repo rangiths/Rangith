@@ -48,7 +48,8 @@
   .item h3 { color: #0a2f7a; font-size: 24px; }
   .item h3 .ok { color: #1c9b45; font-size: 22px; }
   .item p { color: #333; font-size: 21px; font-weight: 400; }
-  .item p.flash { color: #e00000; animation: flash 1s steps(1, end) infinite; }
+  .item p .note { color: #d35400; font-weight: 700; }
+  .item p.flash { color: #e00000; font-weight: 700; animation: flash 1s steps(1, end) infinite; }
   @keyframes flash { 0%, 100% { opacity: 1; } 50% { opacity: 0.15; } }
   @media (prefers-reduced-motion: reduce) { .item p.flash { animation: none; } }
   .item p small { color: #666; font-size: 16px; font-weight: 400; margin-left: 6px; }
@@ -134,10 +135,10 @@
         <div><h3>Passport Copies <span class="ok">- Received</span></h3></div></div>
 
       <div class="item"><div class="icon c-blue">💵</div>
-        <div><h3>Deposit <span class="ok">(In Process)</span></h3><p class="flash">- on or before Nov 30, 2026</p></div></div>
+        <div><h3>Deposit <span class="ok">(almost everyone has paid)</span></h3><p class="flash">- Past due</p></div></div>
 
       <div class="item"><div class="icon c-teal">🎫</div>
-        <div><h3>Book Your Tickets</h3><p>- Multi-city flight tickets to China</p></div></div>
+        <div><h3>Book Your Tickets</h3><p>- Multi-city flight tickets to China<br><span class="note">Please let us know the flight details if you've booked it.</span></p></div></div>
 
       <div class="item"><div class="icon c-blue">📍</div>
         <div><h3>China Arrival Airport</h3><p>- Beijing, PEK preferred</p></div></div>
