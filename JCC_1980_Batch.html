@@ -908,6 +908,118 @@
     text-transform: uppercase;
   }
 
+  /* ---------- China trip countdown (fancy) ---------- */
+
+  .countdown-item { display: flex; }
+
+  .countdown {
+    position: relative;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 20px;
+    border: 3px solid transparent;
+    border-radius: 12px;
+    color: var(--brown-deep);
+    /* card-coloured fill inside, a travelling rainbow border outside */
+    background:
+      linear-gradient(#FBF7EE, #F6F0E4) padding-box,
+      linear-gradient(90deg, #E63946, #F4A300, #2A9D8F, #1D70B8, #7B2CBF, #E63946) border-box;
+    background-size: 100% 100%, 300% 100%;
+    animation: cd-border 3.5s linear infinite, cd-glow 2.4s ease-in-out infinite;
+  }
+
+  @keyframes cd-border {
+    from { background-position: 0 0, 0% 0; }
+    to   { background-position: 0 0, 300% 0; }
+  }
+
+  @keyframes cd-glow {
+    0%, 100% { box-shadow: 0 0 0 rgba(230, 57, 70, 0); }
+    25%      { box-shadow: 0 0 16px rgba(244, 163, 0, 0.55); }
+    50%      { box-shadow: 0 0 16px rgba(42, 157, 143, 0.55); }
+    75%      { box-shadow: 0 0 16px rgba(123, 44, 191, 0.55); }
+  }
+
+  /* twinkling sparkles in two corners */
+  .countdown::before, .countdown::after {
+    content: "\2726";
+    position: absolute;
+    font-size: 14px;
+    line-height: 1;
+    pointer-events: none;
+    animation: cd-twinkle 1.4s ease-in-out infinite;
+  }
+  .countdown::before { top: 4px; right: 10px; color: #F4A300; }
+  .countdown::after  { bottom: 4px; left: 8px; color: #7B2CBF; animation-delay: 0.7s; }
+
+  @keyframes cd-twinkle {
+    0%, 100% { opacity: 0.1; transform: scale(0.6) rotate(0deg); }
+    50%      { opacity: 1;   transform: scale(1.2) rotate(45deg); }
+  }
+
+  .cd-num {
+    flex: none;
+    min-width: 2.2ch;
+    text-align: center;
+    font-family: 'Fraunces', serif;
+    font-weight: 700;
+    font-size: 44px;
+    line-height: 1;
+    color: #E63946;
+    /* the number blinks between colours while it beats like a heart */
+    animation: cd-colors 3s steps(1, end) infinite, cd-beat 1.2s ease-in-out infinite;
+  }
+
+  @keyframes cd-colors {
+    0%    { color: #E63946; text-shadow: 0 0 10px rgba(230, 57, 70, 0.45); }
+    20%   { color: #F4A300; text-shadow: 0 0 10px rgba(244, 163, 0, 0.5); }
+    40%   { color: #2A9D8F; text-shadow: 0 0 10px rgba(42, 157, 143, 0.5); }
+    60%   { color: #1D70B8; text-shadow: 0 0 10px rgba(29, 112, 184, 0.5); }
+    80%   { color: #7B2CBF; text-shadow: 0 0 10px rgba(123, 44, 191, 0.5); }
+  }
+
+  @keyframes cd-beat {
+    0%, 100% { transform: scale(1); }
+    15%      { transform: scale(1.18); }
+    30%      { transform: scale(1); }
+    45%      { transform: scale(1.1); }
+    60%      { transform: scale(1); }
+  }
+
+  .cd-text {
+    font-size: 15px;
+    font-weight: 600;
+    font-style: italic;
+    line-height: 1.3;
+    /* colours sweep through the words */
+    background: linear-gradient(90deg, #6B4226, #E63946, #F4A300, #2A9D8F, #7B2CBF, #6B4226);
+    background-size: 250% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+    animation: cd-shimmer 4s linear infinite;
+  }
+
+  @keyframes cd-shimmer {
+    from { background-position: 0% 0; }
+    to   { background-position: 250% 0; }
+  }
+
+  .cd-num.cd-done { font-size: 30px; }
+
+  @media (max-width: 560px) {
+    #year-2027 .albums { grid-template-columns: 1fr 1fr; gap: 10px; }
+    #year-2027 .album-label { font-size: 18px; }
+    #year-2027 .ticket-main { padding: 14px 12px; }
+    #year-2027 .ticket-stub { width: 58px; }
+    .countdown { flex-direction: column; justify-content: center; gap: 4px; padding: 8px 10px; text-align: center; }
+    .cd-num { font-size: 34px; }
+    .cd-text { font-size: 13px; }
+  }
+
   .cta-line {
     margin: 16px 4px 0;
     font-size: 15px;
@@ -1088,6 +1200,7 @@
     .hero-inner, .year-block, .stamp { opacity: 1 !important; transform: none !important; }
     .albums li { opacity: 1 !important; transform: none !important; }
     .route-name, .route-flag { opacity: 1 !important; }
+    .countdown::before, .countdown::after { display: none; }
     .crest-wrap { top: auto; left: auto; bottom: 18px; right: 18px; transform: none !important; }
     .crest-tag { display: none; }
     .plane { opacity: 1 !important; transform: translate(400px, 55px) !important; }
@@ -1213,6 +1326,10 @@
           <span class="ticket-main"><span class="album-label">🇨🇳 China</span></span>
           <span class="ticket-stub"><svg viewBox="0 0 24 24" fill="none"><path d="M2 16.5l19-9-9 19-2.5-8-7.5-2z" stroke-width="1.4" stroke-linejoin="round"/></svg><span class="stub-label">Updates</span></span>
         </a></li>
+        <li class="countdown-item"><div class="countdown" id="chinaCountdown" role="timer">
+          <span class="cd-num" id="cdNum">--</span>
+          <span class="cd-text" id="cdText">days left until our China Trip</span>
+        </div></li>
       </ul>
       <p class="cta-line"><a href="https://rangiths.github.io/Rangith/China_Tour_2027.html" target="_blank" rel="noopener">Click here to get the updates</a></p>
     </section>
@@ -1538,6 +1655,43 @@
           var r = document.createRange(); r.selectNodeContents(addrEl);
           var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
         }
+      });
+    })();
+  </script>
+
+<script>
+    // Countdown to the start of the China Trip (April 16, 2027), counted in calendar days.
+    (function () {
+      var numEl = document.getElementById('cdNum');
+      var textEl = document.getElementById('cdText');
+      if (!numEl || !textEl) return;
+      var DAY = 86400000;
+      function update() {
+        var now = new Date();
+        var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        var start = new Date(2027, 3, 16);                 // April 16, 2027
+        var days = Math.round((start - today) / DAY);
+        numEl.classList.remove('cd-done');
+        if (days > 1) {
+          numEl.textContent = days;
+          textEl.textContent = 'days left until our China Trip';
+        } else if (days === 1) {
+          numEl.textContent = '1';
+          textEl.textContent = 'day left until our China Trip';
+        } else if (days === 0) {
+          numEl.textContent = '\uD83C\uDF89';
+          numEl.classList.add('cd-done');
+          textEl.textContent = 'Our China Trip starts today!';
+        } else {
+          numEl.textContent = '\u2708\uFE0F';
+          numEl.classList.add('cd-done');
+          textEl.textContent = 'Our China Trip has begun!';
+        }
+      }
+      update();
+      setInterval(update, 60 * 60 * 1000);                 // refresh hourly (covers midnight)
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible') update();
       });
     })();
   </script>
