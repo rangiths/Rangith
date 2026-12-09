@@ -50,6 +50,20 @@
   .item p { color: #333; font-size: 21px; font-weight: 400; }
   .item p .note { color: #d35400; font-weight: 700; }
   .item > div:nth-child(2) { flex: 1; min-width: 0; }
+  .booked { margin-top: 8px; max-width: 340px; background: #f7fbff; border: 1px solid #cfe0f5; border-radius: 12px; padding: 8px; box-shadow: 0 2px 6px rgba(10,60,140,.1); }
+  .booked { animation: blink 1.2s ease-in-out infinite; }
+  @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
+  @media (prefers-reduced-motion: reduce) { .booked { animation: none; } }
+  .booked-title { text-align: center; font-size: 15px; font-weight: 800; color: #0a3a94; margin-bottom: 6px; }
+  .bk-block { border-radius: 9px; overflow: hidden; background: #fff; border: 1px solid #d6e4f7; }
+  .bk-block + .bk-block { margin-top: 6px; }
+  .bk-head { background: linear-gradient(135deg, #1e63d6, #0a4fb8); color: #fff; font-weight: 700; font-size: 13px; padding: 4px 9px; }
+  table.bk-table { width: 100%; margin: 0; border-radius: 0; background: #fff; border-collapse: collapse; }
+  .bk-table th { font-size: 10px; font-weight: 700; color: #0a3a94; text-align: center; padding: 4px 3px; background: #eaf2fd; border-bottom: 1px solid #d6e4f7; }
+  .bk-table td { font-size: 13px; font-weight: 600; text-align: center; padding: 4px 3px; border-right: none; border-bottom: 1px solid #e6eef9; width: auto; }
+  .bk-table td:first-child { width: auto; border-right: none; }
+  .bk-table tr:last-child td { border-bottom: none; }
+  .bk-table td:nth-child(3) { color: #0a4fb8; font-weight: 800; font-size: 14px; }
   .count {
     flex: 0 0 auto; margin-left: auto; min-width: 84px; text-align: center;
     padding: 8px 12px 7px; border-radius: 18px; color: #fff;
@@ -126,6 +140,10 @@
     td { font-size: 15px; padding: 6px 8px; }
     .ccc { font-size: 20px; padding: 4px 12px; border-width: 2px; }
     .item { gap: 12px; }
+    .booked { padding: 6px; }
+    .bk-table th { font-size: 9px; }
+    .bk-table td { font-size: 12px; }
+    .bk-table td:nth-child(3) { font-size: 13px; }
     .count { min-width: 64px; padding: 6px 8px 5px; border-radius: 14px; }
     .count .num { font-size: 26px; } .count .lbl { font-size: 9px; letter-spacing: 1px; }
     .icon { flex: 0 0 44px; height: 44px; font-size: 20px; }
@@ -160,7 +178,34 @@
         <div><h3>Deposit <span class="ok">(almost everyone has paid)</span></h3><p class="flash">- Past due</p></div></div>
 
       <div class="item"><div class="icon c-teal">🎫</div>
-        <div><h3>Book Your Tickets</h3><p>- Multi-city flight tickets to China<br><span class="note">Please let us know the flight details if you've booked it.</span></p></div></div>
+        <div><h3>Book Your Tickets</h3><p>- Multi-city flight tickets to China<br><span class="note">Please let us know the flight details if you've booked it.</span></p>
+
+          <div class="booked">
+            <div class="booked-title">✈️ Flights Booked So Far</div>
+
+            <div class="bk-block">
+              <div class="bk-head">✈ Arrivals</div>
+              <table class="bk-table">
+                <thead><tr><th>Airport</th><th>Arrival Time</th><th># of People Booked</th></tr></thead>
+                <tbody>
+                  <tr><td>PEK</td><td>5:45 AM</td><td>5</td></tr>
+                  <tr><td>PEK</td><td>10:45 AM</td><td>2</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="bk-block">
+              <div class="bk-head">✈ Departures</div>
+              <table class="bk-table">
+                <thead><tr><th>Airport</th><th>Departure Time</th><th># of People Booked</th></tr></thead>
+                <tbody>
+                  <tr><td>PVG</td><td>1:40 AM</td><td>5</td></tr>
+                  <tr><td>PVG</td><td>1:20 PM</td><td>2</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div></div>
 
       <div class="item"><div class="icon c-blue">📍</div>
         <div><h3>China Arrival Airport</h3><p>- Beijing, PEK preferred</p></div></div>
