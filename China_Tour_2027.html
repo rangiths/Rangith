@@ -50,6 +50,7 @@
   .item p { color: #333; font-size: 21px; font-weight: 400; }
   .item p .note { color: #d35400; font-weight: 700; }
   .item > div:nth-child(2) { flex: 1; min-width: 0; }
+  .item.top { align-items: flex-start; }
   .booked { margin-top: 8px; max-width: 340px; background: #f7fbff; border: 1px solid #cfe0f5; border-radius: 12px; padding: 8px; box-shadow: 0 2px 6px rgba(10,60,140,.1); }
   .booked { animation: blink 2.4s ease-in-out infinite; }
   @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
@@ -174,11 +175,11 @@
       <div class="item"><div class="icon c-green">✔</div>
         <div><h3>Passport Copies <span class="ok">- Received</span></h3></div></div>
 
-      <div class="item"><div class="icon c-blue">💵</div>
-        <div><h3>Deposit <span class="ok">(almost everyone has paid)</span></h3><p class="flash">- Past due</p></div></div>
+      <div class="item"><div class="icon c-green">✔</div>
+        <div><h3>Deposit <span class="ok">- Everyone has paid</span></h3></div></div>
 
-      <div class="item"><div class="icon c-teal">🎫</div>
-        <div><h3>Book Your Tickets</h3><p>- Multi-city flight tickets to China<br><span class="note">Please let us know the flight details if you've booked it.</span></p>
+      <div class="item top"><div class="icon c-teal">🎫</div>
+        <div><h3>Book Your Tickets <span class="ok">- In Process</span></h3><p>- Multi-city flight tickets to China<br><span class="note">Please let us know the flight details if you've booked it.</span></p>
 
           <div class="booked">
             <div class="booked-title">✈️ Flights Booked So Far</div>
