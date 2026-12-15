@@ -469,7 +469,7 @@
   if (!names.length) return;                       // not a birthday: banner and fireworks stay hidden
 
   var label = names.length > 1 ? names.slice(0, -1).join(', ') + ' & ' + names[names.length - 1] : names[0];
-  document.getElementById('bdayName').textContent = label;
+  document.getElementById('bdayName').textContent = '🎈🎈 ' + label + '! 🎈🎈';
   document.body.classList.add('bday-on');
 
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
