@@ -69,6 +69,12 @@ button { font: inherit; cursor: pointer; }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; }
 a.btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; text-align: center; }
 .btn[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; pointer-events: none; }
+.scan { position: relative; display: flex; align-items: center; justify-content: center; cursor: pointer; text-align: center; }
+.scan:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+.scan input.sr { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
+.add .btn { flex: none; }
+.cam { display: inline-flex; align-items: center; justify-content: center; width: 46px; padding: 0; cursor: pointer; }
+.cam:focus-within, .cam:hover { border-color: var(--accent); color: var(--accent); }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .hint { color: var(--muted); font-size: 0.85rem; margin: 0; }
 code { font-family: ui-monospace, Menlo, monospace; font-size: 0.85em; background: var(--bg); padding: 1px 5px; border-radius: 4px; border: 1px solid var(--line); }
@@ -90,8 +96,19 @@ code { font-family: ui-monospace, Menlo, monospace; font-size: 0.85em; backgroun
 <div class="wrap">
   <header>
     <h1>Sale Checker</h1>
-    <p class="sub">Tick the products and supermarkets you want, then copy the finished request to paste into Claude.</p>
+    <p class="sub">Tick the products and supermarkets you want, then search the finished request in Google AI, or look up a single product below.</p>
   </header>
+
+  <section class="panel" aria-labelledby="h-lookup">
+    <h2 id="h-lookup">Look up a product</h2>
+    <div class="add">
+      <input id="lookup-input" type="search" placeholder="Product name or barcode number" aria-label="Product name or barcode number" autocomplete="off" inputmode="search">
+      <label class="btn cam" for="scan-file" title="Scan barcode with camera" aria-label="Scan barcode with camera"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2.2l1.2-2h6.2l1.2 2h2.2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="13" r="3.4"/></svg></label>
+      <a class="btn primary" id="lookup" role="button" target="_blank" rel="noopener noreferrer" aria-disabled="true">Search Google AI</a>
+    </div>
+    <label class="btn scan">Scan barcode with camera<input id="scan-file" class="sr" type="file" accept="image/*" capture="environment"></label>
+    <p class="hint" id="scan-status" role="status">Take a clear, straight-on photo of the barcode. The number is read from the photo, then Google AI looks for the best price and where to buy it.</p>
+  </section>
 
   <div class="cols">
     <section class="panel" aria-labelledby="h-products">
@@ -133,6 +150,7 @@ code { font-family: ui-monospace, Menlo, monospace; font-size: 0.85em; backgroun
   </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
 <script>
 (function () {
   var KEY = "flyer-checker-v2";
@@ -292,6 +310,115 @@ code { font-family: ui-monospace, Menlo, monospace; font-size: 0.85em; backgroun
     updateOutput();
   });
 
+  /* ---- Look up a product: search box and barcode photo ---- */
+  var lookupIn = document.getElementById("lookup-input");
+  var lookupBtn = document.getElementById("lookup");
+  var scanFile = document.getElementById("scan-file");
+  var scanStatus = document.getElementById("scan-status");
+
+  function lookupQuery(v) {
+    v = v.trim();
+    if (!v) return "";
+    var tail = " Give me a short list in this order: Store Name, Product, and Price, cheapest first.";
+    var digits = v.replace(/[\s-]/g, "");
+    if (/^\d{8,14}$/.test(digits)) {
+      return "Find the best price in Canada and where to buy the product with barcode (UPC/EAN) " + digits + "." + tail;
+    }
+    return "Find the best price in Canada and where to buy: " + v + "." + tail;
+  }
+
+  function updateLookup() {
+    var q = lookupQuery(lookupIn.value);
+    if (q) {
+      lookupBtn.href = "https://www.google.com/search?udm=50&q=" + encodeURIComponent(q);
+      lookupBtn.removeAttribute("aria-disabled");
+    } else {
+      lookupBtn.removeAttribute("href");
+      lookupBtn.setAttribute("aria-disabled", "true");
+    }
+    return q;
+  }
+
+  lookupIn.addEventListener("input", updateLookup);
+  lookupIn.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); if (updateLookup()) lookupBtn.click(); }
+  });
+
+  function loadImage(file) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () { URL.revokeObjectURL(url); resolve(img); };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error("image")); };
+      img.src = url;
+    });
+  }
+
+  function toCanvas(img, max) {
+    var s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    var c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(img.naturalWidth * s));
+    c.height = Math.max(1, Math.round(img.naturalHeight * s));
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    return c;
+  }
+
+  function decodeNative(canvas) {
+    if (!("BarcodeDetector" in window)) return Promise.resolve(null);
+    try {
+      var d = new BarcodeDetector({ formats: ["ean_13", "ean_8", "upc_a", "upc_e", "code_128", "code_39", "itf"] });
+      return d.detect(canvas).then(function (r) { return r.length ? r[0].rawValue : null; }, function () { return null; });
+    } catch (e) { return Promise.resolve(null); }
+  }
+
+  function decodeZXing(canvas) {
+    if (!window.ZXing) return Promise.resolve(null);
+    return new Promise(function (resolve) {
+      try {
+        var hints = new Map();
+        hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
+        var reader = new ZXing.BrowserMultiFormatReader(hints);
+        var img = new Image();
+        img.onload = function () {
+          reader.decodeFromImageElement(img).then(function (r) { resolve(r.getText()); }, function () { resolve(null); });
+        };
+        img.onerror = function () { resolve(null); };
+        img.src = canvas.toDataURL("image/jpeg", 0.92);
+      } catch (e) { resolve(null); }
+    });
+  }
+
+  scanFile.addEventListener("change", async function () {
+    var file = scanFile.files && scanFile.files[0];
+    if (!file) return;
+    scanStatus.textContent = "Reading barcode\u2026";
+    var code = null;
+    try {
+      var img = await loadImage(file);
+      var sizes = [1600, 1000];
+      for (var i = 0; i < sizes.length && !code; i++) {
+        var canvas = toCanvas(img, sizes[i]);
+        code = (await decodeNative(canvas)) || (await decodeZXing(canvas));
+      }
+    } catch (e) {}
+    scanFile.value = "";
+    if (!code) {
+      scanStatus.textContent = "Couldn\u2019t read a barcode. Retake the photo closer and straight on, with good light, or type the number printed under the bars.";
+      return;
+    }
+    lookupIn.value = code;
+    updateLookup();
+    var w = null;
+    try { w = window.open(lookupBtn.href, "_blank"); } catch (e) {}
+    if (w) {
+      try { w.opener = null; } catch (e) {}
+      scanStatus.textContent = "Barcode " + code + " found. Google AI opened in a new tab.";
+    } else {
+      scanStatus.textContent = "Barcode " + code + " found. Tap Search Google AI to see the best price and where to buy it.";
+    }
+  });
+
+  updateLookup();
   renderAll();
 })();
 </script>
