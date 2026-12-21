@@ -73,6 +73,7 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
 .scan:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
 .scan input.sr { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
 .add .btn { flex: none; }
+.preview { align-self: flex-start; max-width: 100%; max-height: 140px; border-radius: 8px; border: 1px solid var(--line); }
 .cam { display: inline-flex; align-items: center; justify-content: center; width: 46px; padding: 0; cursor: pointer; }
 .cam:focus-within, .cam:hover { border-color: var(--accent); color: var(--accent); }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
@@ -108,6 +109,7 @@ code { font-family: ui-monospace, Menlo, monospace; font-size: 0.85em; backgroun
     </div>
     <label class="btn scan">Scan barcode with camera<input id="scan-file" class="sr" type="file" accept="image/*" capture="environment"></label>
     <p class="hint" id="scan-status" role="status">Take a clear, straight-on photo of the barcode. The number is read from the photo, then Google AI looks for the best price and where to buy it.</p>
+    <img id="scan-preview" class="preview" alt="Photo you took" hidden>
   </section>
 
   <div class="cols">
@@ -388,22 +390,193 @@ code { font-family: ui-monospace, Menlo, monospace; font-size: 0.85em; backgroun
     });
   }
 
-  scanFile.addEventListener("change", async function () {
+  /* ---- Built-in EAN-13 / UPC-A / EAN-8 reader (works on a grayscale photo) ---- */
+  var EAN_L = ["0001101","0011001","0010011","0111101","0100011","0110001","0101111","0111011","0110111","0001011"];
+  var EAN_G = ["0100111","0110011","0011011","0100001","0011101","0111001","0000101","0010001","0001001","0010111"];
+  var EAN_R = ["1110010","1100110","1101100","1000010","1011100","1001110","1010000","1000100","1001000","1110100"];
+  var EAN_PARITY = ["LLLLLL","LLGLGG","LLGGLG","LLGGGL","LGLLGG","LGGLLG","LGGGLL","LGLGLG","LGLGGL","LGGLGL"];
+  var EAN_TABLE = [];
+  (function () {
+    function runs(str) {
+      var r = [], n = 1;
+      for (var i = 1; i < str.length; i++) { if (str.charAt(i) === str.charAt(i - 1)) n++; else { r.push(n); n = 1; } }
+      r.push(n);
+      return r;
+    }
+    for (var d = 0; d < 10; d++) {
+      EAN_TABLE.push({ d: d, set: "L", p: runs(EAN_L[d]) });
+      EAN_TABLE.push({ d: d, set: "G", p: runs(EAN_G[d]) });
+      EAN_TABLE.push({ d: d, set: "R", p: runs(EAN_R[d]) });
+    }
+  })();
+
+  function eanDigit(w, sets, unit) {
+    var total = w[0] + w[1] + w[2] + w[3];
+    if (total <= 0) return null;
+    if (unit && (total / 7 < unit * 0.6 || total / 7 > unit * 1.6)) return null;
+    var best = null, bestErr = 1e9;
+    for (var t = 0; t < EAN_TABLE.length; t++) {
+      var e = EAN_TABLE[t];
+      if (sets.indexOf(e.set) === -1) continue;
+      var err = 0;
+      for (var k = 0; k < 4; k++) { var diff = w[k] * 7 / total - e.p[k]; err += diff * diff; }
+      if (err < bestErr) { bestErr = err; best = e; }
+    }
+    return bestErr < 1.0 ? best : null;
+  }
+
+  function eanCheckOk(digits) {
+    var n = digits.length, sum = 0;
+    for (var k = 0; k < n - 1; k++) sum += digits[n - 2 - k] * (k % 2 === 0 ? 3 : 1);
+    return (10 - sum % 10) % 10 === digits[n - 1];
+  }
+
+  function eanAt(runs, i, half) {
+    var need = 3 + half * 4 + 5 + half * 4 + 3;
+    if (i + need > runs.length) return null;
+    var m = (runs[i] + runs[i + 1] + runs[i + 2]) / 3;
+    if (m < 1.5) return null;
+    for (var k = 0; k < 3; k++) if (Math.abs(runs[i + k] - m) > m * 0.6) return null;
+    if (i > 0 && runs[i - 1] < m * 4) return null; // quiet zone before the code
+    var p = i + 3, left = [], parity = "", right = [], r;
+    for (k = 0; k < half; k++) {
+      r = eanDigit(runs.slice(p, p + 4), half === 6 ? "LG" : "L", m);
+      if (!r) return null;
+      left.push(r.d); parity += r.set; p += 4;
+    }
+    for (k = 0; k < 5; k++) if (Math.abs(runs[p + k] - m) > m * 0.7) return null;
+    p += 5;
+    for (k = 0; k < half; k++) {
+      r = eanDigit(runs.slice(p, p + 4), "R", m);
+      if (!r) return null;
+      right.push(r.d); p += 4;
+    }
+    for (k = 0; k < 3; k++) if (Math.abs(runs[p + k] - m) > m * 0.7) return null;
+    if (p + 3 < runs.length && runs[p + 3] < m * 3) return null; // quiet zone after the code
+    var digits;
+    if (half === 6) {
+      var first = EAN_PARITY.indexOf(parity);
+      if (first === -1) return null;
+      digits = [first].concat(left, right);
+    } else {
+      if (parity !== "LLLL") return null;
+      digits = left.concat(right);
+    }
+    if (!eanCheckOk(digits)) return null;
+    var s = digits.join("");
+    if (s.length === 13 && s.charAt(0) === "0") s = s.slice(1); // UPC-A
+    return s;
+  }
+
+  function eanFromRuns(runs, startBlack) {
+    for (var i = 0; i < runs.length - 3; i++) {
+      if (((i % 2 === 0) === startBlack) === false) continue; // start guard begins with a bar
+      var res = eanAt(runs, i, 6) || eanAt(runs, i, 4);
+      if (res) return res;
+    }
+    return null;
+  }
+
+  function lineRuns(g, n) {
+    var s = new Float32Array(n), x;
+    for (x = 0; x < n; x++) s[x] = (g[x > 0 ? x - 1 : x] + g[x] + g[x < n - 1 ? x + 1 : x]) / 3;
+    var B = 8, nb = Math.ceil(n / B), bmin = new Float32Array(nb), bmax = new Float32Array(nb), bi, k;
+    for (bi = 0; bi < nb; bi++) {
+      var mn = 255, mx = 0, e = Math.min(n, bi * B + B);
+      for (x = bi * B; x < e; x++) { if (s[x] < mn) mn = s[x]; if (s[x] > mx) mx = s[x]; }
+      bmin[bi] = mn; bmax[bi] = mx;
+    }
+    var hb = Math.max(3, Math.round(n / 16 / B)), thr = new Float32Array(nb);
+    for (bi = 0; bi < nb; bi++) {
+      var lo = Math.max(0, bi - hb), hi = Math.min(nb - 1, bi + hb), wmn = 255, wmx = 0;
+      for (k = lo; k <= hi; k++) { if (bmin[k] < wmn) wmn = bmin[k]; if (bmax[k] > wmx) wmx = bmax[k]; }
+      thr[bi] = (wmx - wmn) > 40 ? (wmn + wmx) / 2 : -1;
+    }
+    var runs = [], cur = null, len = 0, startBlack = false;
+    for (x = 0; x < n; x++) {
+      var black = s[x] < thr[(x / B) | 0];
+      if (cur === null) { cur = black; startBlack = black; len = 1; }
+      else if (black === cur) len++;
+      else { runs.push(len); cur = black; len = 1; }
+    }
+    runs.push(len);
+    return { runs: runs, startBlack: startBlack };
+  }
+
+  function eanFromLine(g, n) {
+    var lr = lineRuns(g, n);
+    var res = eanFromRuns(lr.runs, lr.startBlack);
+    if (res) return res;
+    var rev = lr.runs.slice().reverse();
+    var lastBlack = ((lr.runs.length - 1) % 2 === 0) === lr.startBlack;
+    return eanFromRuns(rev, lastBlack);
+  }
+
+  /* gray: Uint8/Float array of w*h values. Tries horizontal and vertical lines. */
+  function decodeEAN(gray, w, h) {
+    var line, x, y, res, steps = 60;
+    line = new Float32Array(w);
+    for (var s = 0; s < steps; s++) {
+      y = Math.min(h - 1, Math.floor((s + 0.5) * h / steps));
+      for (x = 0; x < w; x++) line[x] = gray[y * w + x];
+      res = eanFromLine(line, w);
+      if (res) return res;
+    }
+    line = new Float32Array(h);
+    for (s = 0; s < steps; s++) {
+      x = Math.min(w - 1, Math.floor((s + 0.5) * w / steps));
+      for (y = 0; y < h; y++) line[y] = gray[y * w + x];
+      res = eanFromLine(line, h);
+      if (res) return res;
+    }
+    return null;
+  }
+
+  function grayOf(canvas) {
+    var d = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data;
+    var n = canvas.width * canvas.height, g = new Uint8Array(n);
+    for (var i = 0, j = 0; i < n; i++, j += 4) g[i] = (d[j] * 77 + d[j + 1] * 150 + d[j + 2] * 29) >> 8;
+    return g;
+  }
+
+  function decodeBuiltIn(canvas) {
+    try { return Promise.resolve(decodeEAN(grayOf(canvas), canvas.width, canvas.height)); }
+    catch (e) { return Promise.resolve(null); }
+  }
+
+  var preview = document.getElementById("scan-preview");
+  function showPreview(img) {
+    try {
+      var c = toCanvas(img, 420);
+      preview.src = c.toDataURL("image/jpeg", 0.7);
+      preview.hidden = false;
+    } catch (e) {}
+  }
+
+  var busy = false;
+  async function handlePhoto() {
+    if (busy) return;
     var file = scanFile.files && scanFile.files[0];
     if (!file) return;
-    scanStatus.textContent = "Reading barcode\u2026";
-    var code = null;
+    busy = true;
+    scanStatus.textContent = "Photo received. Reading the barcode\u2026";
+    var code = null, info = "";
     try {
       var img = await loadImage(file);
-      var sizes = [1600, 1000];
+      showPreview(img);
+      info = img.naturalWidth + "\u00d7" + img.naturalHeight + " photo";
+      var sizes = [2400, 1400];
       for (var i = 0; i < sizes.length && !code; i++) {
         var canvas = toCanvas(img, sizes[i]);
-        code = (await decodeNative(canvas)) || (await decodeZXing(canvas));
+        code = (await decodeBuiltIn(canvas)) || (await decodeNative(canvas)) || (await decodeZXing(canvas));
       }
-    } catch (e) {}
-    scanFile.value = "";
+    } catch (e) {
+      info = "could not open the photo (" + (e && e.message ? e.message : "unknown error") + ")";
+    }
+    busy = false;
+    try { scanFile.value = ""; } catch (e) {}
     if (!code) {
-      scanStatus.textContent = "Couldn\u2019t read a barcode. Retake the photo closer and straight on, with good light, or type the number printed under the bars.";
+      scanStatus.textContent = "Couldn\u2019t read a barcode (" + info + "). Retake the photo closer and straight on, with good light and the whole barcode in view, or type the number printed under the bars.";
       return;
     }
     lookupIn.value = code;
@@ -416,7 +589,10 @@ code { font-family: ui-monospace, Menlo, monospace; font-size: 0.85em; backgroun
     } else {
       scanStatus.textContent = "Barcode " + code + " found. Tap Search Google AI to see the best price and where to buy it.";
     }
-  });
+  }
+
+  scanFile.addEventListener("change", handlePhoto);
+  scanFile.addEventListener("input", handlePhoto);
 
   updateLookup();
   renderAll();
